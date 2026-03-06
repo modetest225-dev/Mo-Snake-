@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<title>MO Your Look - Snake Game</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    text-align: center;
+    background: linear-gradient(to bottom, #1e1e1e, #121212);
+    margin: 0;
+    padding: 0;
+    color: white;
+    overflow: hidden;
+  }
+  h1 { margin-top: 20px; font-size: 32px; }
+  #creator { color: #00f; cursor: pointer; text-decoration: underline; font-size: 18px; }
+  #score { font-size: 22px; margin-top: 5px; }
+  canvas { background-color: #111; display: block; margin: 20px auto; border-radius: 10px; }
+  #joystick {
+    position: fixed;
+    bottom: 20px;
+    left: 20px;
+    width: 120px;
+    height: 120px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 50%;
+    touch-action: none;
+  }
+  #stick {
+    position: absolute;
+    width: 60px;
+    height: 60px;
+    background: rgba(255,255,255,0.3);
+    border-radius: 50%;
+    top: 30px;
+    left: 30px;
+    pointer-events: none;
+  }
+</style>
+</head>
+<body>
+<h1>MO Your Look</h1>
+<p id="creator">Created by Mohamed Hamdy</p>
+<p id="score">Score: 0 | High Score: 0</p>
+<canvas id="gameCanvas" width="400" height="400"></canvas>
+
+<div id="joystick">
+  <div id="stick"></div>
+</div>
+
+<audio id="eatSound" src="https://www.soundjay.com/button/sounds/button-3.mp3"></audio>
+<audio id="deadSound" src="https://www.soundjay.com/button/sounds/button-10.mp3"></audio>
+
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+const box = 20;
+const canvasSize = 400;
+
+let snake = [{ x: 8*box, y: 8*box }];
+let direction = null;
+let score = 0;
+let highScore = localStorage.getItem('snakeHighScore') || 0;
+
+let food = spawnFood();
+
+const eatSound = document.getElementById('eatSound');
+const deadSound = document.getElementById('deadSound');
+
+document.getElementById('score').textContent = `Score: ${score} | High Score: ${highScore}`;
+document.getElementById('creator').addEventListener('click', () => {
+  window.open('https://www.facebook.com/horrordeath2','_blank');
+});
+
+function moveSnake() {
+  let head = { ...snake[0] };
+  if(direction==='LEFT') head.x -= box;
+  if(direction==='UP') head.y -= box;
+  if(direction==='RIGHT') head.x += box;
+  if(direction==='DOWN') head.y += box;
+
+  if(head.x === food.x && head.y === food.y) {
+    score++;
+    eatSound.currentTime = 0;
+    eatSound.play();
+    document.getElementById('score').textContent = `Score: ${score} | High Score: ${highScore}`;
+    food = spawnFood();
+  } else {
+    snake.pop();
+  }
+
+  if(head.x < 0 || head.y < 0 || head.x >= canvasSize || head.y >= canvasSize || collision(head, snake)) {
+    deadSound.play();
+    setTimeout(gameOver, 100);
+    return;
+  }
+
+  snake.unshift(head);
+}
+
+function draw() {
+  ctx.fillStyle = '#111';
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+
+  snake.forEach((segment,i)=>{
+    ctx.fillStyle = i===0 ? 'lime' : 'green';
+    ctx.fillRect(segment.x, segment.y, box, box);
+  });
+
+  ctx.fillStyle = 'red';
+  ctx.fillRect(food.x, food.y, box, box);
+}
+
+function collision(head, array){
+  return array.some(seg => seg.x === head.x && seg.y === head.y);
+}
+
+function spawnFood(){
+  return {
+    x: Math.floor(Math.random() * (canvasSize/box)) * box,
+    y: Math.floor(Math.random() * (canvasSize/box)) * box
+  };
+}
+
+function gameOver(){
+  alert(`Game Over! Final Score: ${score}`);
+  if(score > highScore){
+    highScore = score;
+    localStorage.setItem('snakeHighScore', highScore);
+  }
+  score = 0;
+  snake = [{ x: 8*box, y:8*box }];
+  direction = null;
+  document.getElementById('score').textContent = `Score: ${score} | High Score: ${highScore}`;
+}
+
+function gameLoop(){
+  moveSnake();
+  draw();
+}
+let game = setInterval(gameLoop, 100);
+
+// Touch joystick
+const joystick = document.getElementById('joystick');
+const stick = document.getElementById('stick');
+let startX, startY, active=false;
+
+joystick.addEventListener('touchstart', e => {
+  e.preventDefault();
+  const touch = e.touches[0];
+  startX = touch.clientX;
+  startY = touch.clientY;
+  active = true;
+});
+
+joystick.addEventListener('touchmove', e => {
+  if(!active) return;
+  const touch = e.touches[0];
+  let dx = touch.clientX - startX;
+  let dy = touch.clientY - startY;
+  
+  const distance = Math.min(Math.hypot(dx, dy), 40);
+  const angle = Math.atan2(dy, dx);
+  stick.style.transform = `translate(${distance*Math.cos(angle)}px, ${distance*Math.sin(angle)}px)`;
+
+  if(Math.abs(dx) > Math.abs(dy)){
+    direction = dx>0 ? 'RIGHT' : 'LEFT';
+  } else {
+    direction = dy>0 ? 'DOWN' : 'UP';
+  }
+});
+
+joystick.addEventListener('touchend', e => {
+  active = false;
+  stick.style.transform = `translate(0px,0px)`;
+});
+</script>
+</body>
+  </html>
